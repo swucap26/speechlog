@@ -341,8 +341,8 @@ with tab2:
                 st.subheader("연습 기록")
                 for r in reversed(rows):
                     with st.container(key=f"card_attempt_{r.get('round')}"):
-                        st.markdown(f"**{r.get('round')}회차**")
-                        style.muted(to_local(r.get("created_at", "")))
+                        created_at_str = to_local(r.get("created_at", ""))
+                        st.markdown(f"**{r.get('round')}회차 ({created_at_str})**")
                         sc = r.get("score") or 0
                         sp = r.get("syl_per_s") or 0
                         style.chips((f"발음 {sc:.0f}점", score_chip(sc)[1]),
