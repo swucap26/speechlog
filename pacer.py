@@ -176,8 +176,7 @@ function build(){
 
   // C9: #info 문구 교체 (사람들은 평균 ~초에 읽습니다)
   $('#info').textContent =
-    `💡 ${n}음절 · 목표 ${D.target}초 · 사람들은 평균 ${Math.round(n/7)}~${Math.round(n/5)}초에 읽습니다` +
-    (D.pause > 0 ? ` (쉼 빼고 읽는 속도 ${(n/speak).toFixed(1)})` : '');
+    `💡 ${n}음절 · 목표 ${D.target}초 · 사람들은 평균 ${Math.round(n/7)}~${Math.round(n/5)}초에 읽습니다`;
 }
 
 function render(t){

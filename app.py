@@ -17,7 +17,7 @@ from pacer import pacemaker_html
 import analysis
 import db
 import charts
-from messages import score_message, speed_message, pause_message, target_gap_message, NOTES, score_chip, speed_chip
+from messages import score_message, speed_message, pause_message, target_gap_message, score_chip, speed_chip
 
 # 앱 시작 시 DB 초기화
 db.init_db()
@@ -123,14 +123,6 @@ with tab1:
                     components.html(pacemaker_html(script_text, target_time_s), height=380, scrolling=True)
                 except ValueError as e:
                     st.warning(str(e))
-        
-        if target_time_s > 0 and script_text.strip():
-            if hasattr(analysis, "speed_for_target"):
-                required_cps = analysis.speed_for_target(script_text, target_time_s)
-            else:
-                n_syl = analysis.count_syllables(script_text)
-                required_cps = round(n_syl / target_time_s, 2) if target_time_s else 0
-            style.callout(f"대본 전체를 {target_time_s}초 내에 맞추려면 <b>초당 약 {required_cps} 음절</b> 속도로 말해야 합니다.")
 
     # 📦 카드 3: 녹음 (U5-2)
     with st.container(key="card_record"):
@@ -246,7 +238,7 @@ with tab1:
             st.markdown("**이렇게 들렸어요:** " + main_text)
             st.write("")
         with st.container(key="card_check"):
-            st.subheader("📝 대본 발음점검", help="두 AI 모델 모두 빨간 부분을 대본과 다르게 들었습니다.")
+            st.subheader("📝 대본 발음점검", help="대본과 다르게 들린 글자를 빨간색으로 표시했어요. 이 부분을 다시 연습해 보세요.")
             highlighted_script = ""
             for char, is_bad in res.get('marked', []):
                 if is_bad:
@@ -259,7 +251,7 @@ with tab1:
                 unsafe_allow_html=True
             )
         with st.container(key="card_volume"):
-            st.subheader("🔊 음량(소리 크기) 변화 그래프")
+            st.subheader("🔊 소리 크기 변화 그래프")
             try:
                 st.altair_chart(
                     charts.volume_chart(res.get("db", []), res.get("pauses", [])), 
@@ -267,10 +259,6 @@ with tab1:
                 )
             except Exception:
                 st.line_chart(res.get("db", []))
-
-        st.divider()
-        for note in NOTES:
-            st.caption(note)
 
         st.write("")
         if st.button("🔄 다시 연습"):
@@ -330,7 +318,7 @@ with tab2:
                     m3.metric("지난 회차 대비", f"{last_score - (prev.get('score') or 0):+.1f}점")
 
                 with st.container(key="card_trend"):
-                    st.subheader("📊 회차별 변화")
+                    st.subheader("회차별 변화")
                     if len(rows) < 2:
                         style.callout("2번 이상 연습하면 변화가 보여요.")
                     else:
