@@ -45,7 +45,7 @@ button{font:inherit;font-size:14px;padding:6px 14px;border-radius:8px;border:1px
 button.primary{background:linear-gradient(135deg,#D963FF 0%,#9141FB 55%,#5A2CFF 100%);border-color:transparent;color:#fff}
 
 /* C9: 파란 콜아웃 모양 스타일로 교체 */
-#info{margin-top:10px;padding:10px 14px;border-radius:8px;background:#E8F1FB;color:#1A4F8B;font-size:14px;line-height:1.5}
+#info{display:none}
 
 #stage{font-size:26px;line-height:1.8;font-weight:600;word-break:keep-all}
 .line{min-height:1.8em}
