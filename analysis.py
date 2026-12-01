@@ -310,12 +310,75 @@ def load_audio(path):
     return wav.astype(np.float32)
 
 
+def _strip_edge_clicks(wav, top_db=30, max_click_s=0.4, min_gap_s=0.3):
+    """말하기 전·후 무음 구간 바깥에 외따로 붙은 짧은 마우스 딸깍 소리(<=0.4초)를 오디오에서 잘라내요."""
+    hop = int(FRAME_S * SR)
+    n = len(wav) // hop
+    if n < 10:
+        return wav
+
+    frames = wav[: n * hop].reshape(n, hop)
+    rms = np.sqrt((frames ** 2).mean(axis=1))
+    db = 20 * np.log10(np.maximum(rms, 1e-10))
+    thr = np.percentile(db, 95) - top_db
+    active = db >= thr
+
+    max_click_frames = int(round(max_click_s / FRAME_S))
+    min_gap_frames = int(round(min_gap_s / FRAME_S))
+    start_idx, end_idx = 0, n
+
+    # 1. 말끝(오른쪽) 마우스 클릭 제거
+    while end_idx > start_idx:
+        s_end = end_idx
+        while s_end > start_idx and not active[s_end - 1]:
+            s_end -= 1
+        s_start = s_end
+        while s_start > start_idx and active[s_start - 1]:
+            s_start -= 1
+        burst_len = s_end - s_start
+
+        g_start = s_start
+        while g_start > start_idx and not active[g_start - 1]:
+            g_start -= 1
+        gap_len = s_start - g_start
+
+        if 0 < burst_len <= max_click_frames and gap_len >= min_gap_frames and g_start > start_idx:
+            end_idx = g_start
+        else:
+            end_idx = s_end
+            break
+
+    # 2. 말머리(왼쪽) 마우스 클릭 제거
+    while start_idx < end_idx:
+        s_start = start_idx
+        while s_start < end_idx and not active[s_start]:
+            s_start += 1
+        s_end = s_start
+        while s_end < end_idx and active[s_end]:
+            s_end += 1
+        burst_len = s_end - s_start
+
+        g_end = s_end
+        while g_end < end_idx and not active[g_end]:
+            g_end += 1
+        gap_len = g_end - s_end
+
+        if 0 < burst_len <= max_click_frames and gap_len >= min_gap_frames and g_end < end_idx:
+            start_idx = g_end
+        else:
+            start_idx = s_start
+            break
+
+    if start_idx >= end_idx:
+        return wav
+    return wav[start_idx * hop : min(len(wav), end_idx * hop)]
+
+
 def trim_silence(wav, top_db=30):
-    """앞뒤 무음을 잘라요. 노트북 v3와 같은 librosa 방식(top_db=30)을 써요."""
+    """앞뒤 무음을 잘라요. 노트북 v3와 같은 librosa 방식(top_db=30)을 쓰고, 앞뒤 마우스 클릭도 제거해요."""
     try:
         import librosa
         trimmed, _ = librosa.effects.trim(wav, top_db=top_db)
-        return trimmed
     except ImportError:                     # 시험용 근사 (librosa가 있으면 쓰이지 않아요)
         frame, hop = 2048, 512
         if len(wav) < frame:
@@ -324,9 +387,8 @@ def trim_silence(wav, top_db=30):
         rms = np.array([np.sqrt(np.mean(wav[i * hop:i * hop + frame] ** 2)) for i in range(n)])
         db = 20 * np.log10(np.maximum(rms, 1e-10) / max(rms.max(), 1e-10))
         keep = np.where(db > -top_db)[0]
-        if len(keep) == 0:
-            return wav
-        return wav[keep[0] * hop: min(len(wav), keep[-1] * hop + frame)]
+        trimmed = wav if len(keep) == 0 else wav[keep[0] * hop: min(len(wav), keep[-1] * hop + frame)]
+    return _strip_edge_clicks(trimmed, top_db=top_db)
 
 
 def count_syllables(script):
@@ -544,15 +606,22 @@ def find_fillers(text: str):
     '''인식된 문장에서 추임새로 적힌 단어를 찾아 목록으로 반환'''
     return [w for w in text.split() if w in FILLERS]
 
-def trim_edge_pauses(pauses, duration_s, edge=0.5):
-    """녹음 맨 앞(말하기 전)과 맨 뒤(말 끝난 뒤)의 조용한 구간은 쉼에서 제외
+def trim_edge_pauses(pauses, duration_s, edge=0.5, click_max_s=1.0):
+    """녹음 맨 앞(말하기 전)과 맨 뒤(말 끝난 뒤·마우스 클릭 전)의 조용한 구간은 쉼에서 제외
     반환: (말 중간의 쉼 목록, 제외한 가장자리 조용한 시간 합계)"""
     kept = []
     edge_total = 0.0
-    for p in pauses:
+    effective_end = duration_s
+
+    for p in reversed(pauses):
         start, end = p["start"], p["end"]
-        if start <= edge or end >= duration_s - edge:
+        if start <= edge:
             edge_total += end - start
+        elif duration_s - end <= click_max_s:
+            edge_total += effective_end - start
+            effective_end = start
         else:
             kept.append(p)
+
+    kept.reverse()
     return kept, round(edge_total, 2)
