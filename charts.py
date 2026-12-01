@@ -31,14 +31,14 @@ def volume_chart(db, pauses, frame_s=FRAME_S):
     df, pz = volume_frame(db, pauses, frame_s)
     line = alt.Chart(df).mark_line(color="#d6336c").encode(
         x=alt.X("시간(초):Q", title="녹음 시간 (초)"),
-        y=alt.Y("목소리 크기:Q", title="목소리 크기 (이 녹음에서 가장 큰 소리 = 100)", scale=alt.Scale(domain=[0, 100])),
+        y=alt.Y("목소리 크기:Q", title=None, scale=alt.Scale(domain=[0, 100])),
         tooltip=["시간(초)", "목소리 크기"])
     if len(pz):
         rects = alt.Chart(pz).mark_rect(color="#4dabf7", opacity=0.25).encode(x="시작:Q", x2="끝:Q")
         chart = rects + line
     else:
         chart = line
-    return chart.properties(height=260, title="시간에 따른 목소리 크기 (파란 칸 = 쉼)")
+    return chart.properties(height=260, title="시간에 따른 목소리 크기 (파란 부분은 쉬어 간 구간)")
 
 
 def history_chart(df, x, y, y_title, band=None, title=None):
