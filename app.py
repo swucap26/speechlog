@@ -66,7 +66,7 @@ tab1, tab2 = st.tabs(
 with tab1:
     # 📦 카드 1: 대본 (U5-2)
     with st.container(key="card_script"):
-        st.subheader("대본")
+        st.subheader("연습 정보 입력")
 
         # C8: help 옵션 제거 반영
         user_case = st.text_input(
