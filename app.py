@@ -182,7 +182,7 @@ with tab1:
             st.session_state["script_text"] = script_text
             st.session_state["target_time_s"] = target_time_s
 
-            st.success("✅ 분석 완료 및 기록 저장 성공!")
+            style.pill("✅ 분석 완료 및 기록 저장 성공!", "ok")
 
         finally:
             if os.path.exists(tmp_wav_path):
@@ -209,6 +209,33 @@ with tab1:
             st.write(speed_message(res.get("syl_per_s")))
             st.write(pause_message(res.get("pause_count"), res.get("pause_total_s")))
 
+        ref_path = "data/reference.json" if os.path.exists("data/reference.json") else "reference.json"
+        if os.path.exists(ref_path):
+            try:
+                with open(ref_path, "r", encoding="utf-8") as ref_f:
+                    ref = json.load(ref_f)
+
+                my_score = res.get("score", 0)
+                mean_score = ref.get("score_mean", 0)
+                my_rate = res.get("syl_per_s", res.get("artic_rate", 0))
+
+                with st.container(key="card_compare"):
+                    st.subheader("👥 평균과 비교")
+                    style.chips((f"내 점수 {my_score}점 · 평균 {mean_score:.0f}점", ""),
+                                (f"내 속도 {my_rate:.1f} · 일반 5~7", ""))
+                    st.caption("※ 팀 3명이 바르게 읽은 녹음 기준입니다. 목소리 크기는 마이크마다 달라 비교하지 않습니다.")
+            except Exception:
+                pass
+
+        if ttime > 0:
+            gap_msg = target_gap_message(res.get("duration_s", 0), ttime)
+            if "초과" in gap_msg:
+                style.pill(gap_msg, "warn")
+            elif "단축" in gap_msg:
+                style.pill(gap_msg, "")
+            else:
+                style.pill(gap_msg, "ok")
+
         rec = res.get("recognized", {})
         main_text = rec.get("kresnik", "") if isinstance(rec, dict) else ""
         with st.container(key="card_check"):
@@ -225,34 +252,7 @@ with tab1:
                 unsafe_allow_html=True
             )
             if main_text:
-                style.muted("이렇게 들렸어요 · " + main_text)
-
-        ref_path = "data/reference.json" if os.path.exists("data/reference.json") else "reference.json"
-        if os.path.exists(ref_path):
-            try:
-                with open(ref_path, "r", encoding="utf-8") as ref_f:
-                    ref = json.load(ref_f)
-
-                my_score = res.get("score", 0)
-                mean_score = ref.get("score_mean", 0)
-                my_rate = res.get("syl_per_s", res.get("artic_rate", 0))
-
-                with st.container(key="card_compare"):
-                    st.subheader("평균과 비교")
-                    style.chips((f"내 점수 {my_score}점 · 평균 {mean_score:.0f}점", ""),
-                                (f"내 속도 {my_rate:.1f} · 일반 5~7", ""))
-                    style.muted("※ 팀 3명이 바르게 읽은 녹음 기준입니다. 목소리 크기는 마이크마다 달라 비교하지 않습니다.")
-            except Exception:
-                pass
-
-        if ttime > 0:
-            gap_msg = target_gap_message(res.get("duration_s", 0), ttime)
-            if "초과" in gap_msg:
-                st.warning(gap_msg)
-            elif "단축" in gap_msg:
-                st.info(gap_msg)
-            else:
-                st.success(gap_msg)
+                st.caption("이렇게 들렸어요\n\n" + main_text)
 
         with st.container(key="card_volume"):
             st.subheader("🔊 소리 크기 변화 그래프")
