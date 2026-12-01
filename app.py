@@ -119,6 +119,14 @@ with tab1:
         st.subheader("목표 시간 (선택)")
         # U5-2: 소수점 제거 step=1, int 타입
         target_time_s = st.number_input("목표 발표 시간 (초)", min_value=0, value=0, step=1)
+        
+        # 목표 시간을 정하면 바로 아래에 읽기 시간 안내를 알약 모양으로 보여줌
+        if target_time_s > 0 and script_text.strip():
+            n_syl = len(re.findall(r"[가-힣]", script_text))
+            if n_syl:
+                lo = int(n_syl / 7 + 0.5)
+                hi = int(n_syl / 5 + 0.5)
+                style.pill(f"💡 {n_syl}음절 · 목표 {target_time_s}초 · 보통 {lo}~{hi}초 정도 걸려요")
 
         # C9: 콜아웃 공간 확보를 위해 height=380 지정
         if target_time_s > 0 and script_text.strip():
