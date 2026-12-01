@@ -37,12 +37,12 @@ def pacemaker_html(script: str, target: float, pause: float = 1.0, **_ignored) -
 _TEMPLATE = r"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <style>
-:root{--ink:#31333f;--muted:#808495;--base:#c9c9d1;--hi:#e8457a;--line:#e6e6ea}
+:root{--ink:#31333f;--muted:#808495;--base:#c9c9d1;--hi:#7B3FF2;--line:#e6e6ea}
 *{box-sizing:border-box}
 body{margin:0;padding:8px 4px;color:var(--ink);font-family:"Source Sans Pro",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:transparent}
 .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 button{font:inherit;font-size:14px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
-button.primary{background:var(--hi);border-color:var(--hi);color:#fff}
+button.primary{background:linear-gradient(135deg,#D963FF 0%,#9141FB 55%,#5A2CFF 100%);border-color:transparent;color:#fff}
 
 /* C9: 파란 콜아웃 모양 스타일로 교체 */
 #info{margin-top:10px;padding:10px 14px;border-radius:8px;background:#E8F1FB;color:#1A4F8B;font-size:14px;line-height:1.5}
@@ -56,9 +56,8 @@ button.primary{background:var(--hi);border-color:var(--hi);color:#fff}
 </style></head>
 <body>
 <div class="top">
-  <button class="primary" id="play">▶ 시작</button>
-  <!-- C9: 시작 + 녹음 버튼 추가 -->
   <button class="primary" id="playrec">● 시작 + 녹음</button>
+  <button class="primary" id="stop">■ 정지</button>
   <button id="reset">↺ 처음부터</button>
 </div>
 <div id="stage"></div>
@@ -70,7 +69,7 @@ button.primary{background:var(--hi);border-color:var(--hi);color:#fff}
 <script>
 const D = __DATA__;
 const $ = s => document.querySelector(s);
-const stage = $('#stage'), playBtn = $('#play');
+const stage = $('#stage');
 
 const HANGUL = /[가-힣]/, DIGIT = /[0-9]/, LATIN = /[A-Za-z]/;
 const END_P = /[.!?。…]/, COMMA_P = /[,，、:;]/;
@@ -193,6 +192,7 @@ function render(t){
 function frame(now){
   const t = offset + (now - t0) / 1000;
   if (t < 0) { $('#status').textContent = `${Math.ceil(-t)}...`; raf = requestAnimationFrame(frame); return; }
+  if (recStarted && !micOn) { micOn = clickMic(); }
   render(t);
   if (t >= total) { finish(); return; }
   raf = requestAnimationFrame(frame);
@@ -203,57 +203,86 @@ function play(){
   if (done >= chars.length) reset();
   if (offset === 0 && done === 0) offset = -COUNTDOWN;
   t0 = performance.now(); playing = true;
-  playBtn.textContent = '❚❚ 일시정지';
+  showRunning(true);
   raf = requestAnimationFrame(frame);
 }
-function pause(){
-  offset += (performance.now() - t0) / 1000;
-  cancelAnimationFrame(raf); playing = false;
-  playBtn.textContent = '▶ 이어서';
-}
 
-// C9: 녹음 연동 로직 추가
-let recStarted = false;
-function clickMic(){
+// ===== 녹음칸 연동 =====
+let recStarted = false, micOn = false;
+
+function micButtons(){
   try {
     const box = window.parent.document.querySelector('[data-testid="stAudioInput"]');
-    const btn = box && box.querySelector('button');
-    if (btn) { 
-      btn.click(); 
-      return true; 
-    }
-  } catch (e) {}
+    return box ? [...box.querySelectorAll('button')] : [];
+  } catch (e) { return []; }
+}
+function labelOf(b){
+  return ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.textContent || '')).toLowerCase();
+}
+const BAD = /download|다운|reset|clear|delete|remove|초기화|삭제|지우/;
+const REC = /record|stop|녹음|정지|중지/;
+
+// 녹음 시작/정지 버튼만 찾기 (다운로드·초기화 버튼은 제외)
+function findRecBtn(){
+  const bs = micButtons();
+  console.log('[mic] buttons:', bs.map(labelOf));
+  return bs.find(b => REC.test(labelOf(b)) && !BAD.test(labelOf(b))) || null;
+}
+// 이전 녹음을 지우는 버튼
+function findResetBtn(){
+  return micButtons().find(b => /reset|clear|delete|remove|초기화|삭제|지우/.test(labelOf(b))) || null;
+}
+function clickMic(){
+  const b = findRecBtn();
+  if (b) { b.click(); return true; }
   return false;
+}
+// 녹음이 실제로 켜진 경우에만 정지 버튼을 누른다
+function stopRec(){
+  if (recStarted && micOn) clickMic();
+  recStarted = false; micOn = false;
 }
 
 $('#playrec').onclick = () => {
   if (playing) return;
   reset();
-  if (!clickMic()) {
-    $('#status').textContent = '녹음칸이 안 보여요. 아래 3번에서 "직접 녹음하기"를 고른 뒤 다시 눌러 주세요.';
-    return;
-  }
-  recStarted = true;
-  play();
+  const start = () => {
+    if (!findRecBtn()) {
+      $('#status').textContent = '녹음칸이 안 보여요. 아래 3번에서 "직접 녹음하기"를 고른 뒤 다시 눌러 주세요.';
+      return;
+    }
+    recStarted = true; micOn = false;
+    play();
+  };
+  const rst = findResetBtn();
+  if (rst) { rst.click(); setTimeout(start, 400); } else { start(); }
 };
 
 function reset(){
   cancelAnimationFrame(raf); playing = false; offset = 0; done = 0;
   chars.forEach(u => setP(u.el, -35));
   $('#prog').style.width = '0%'; $('#status').textContent = '';
-  playBtn.textContent = '▶ 시작';
+  showRunning(false);
 }
 function finish(){
   cancelAnimationFrame(raf); playing = false;
   chars.forEach(u => setP(u.el, 135)); done = chars.length;
-  $('#status').textContent = '끝';
-  playBtn.textContent = '▶ 다시';
-  // C9: 읽기가 끝나면 녹음도 함께 멈춤
-  if (recStarted) { clickMic(); recStarted = false; }
+  $('#status').textContent = '끝! 다 읽으셨으면 ■ 정지를 눌러주세요';
 }
 
-playBtn.onclick = () => playing ? pause() : play();
-$('#reset').onclick = reset;
+function showRunning(on){
+  $('#playrec').style.display = on ? 'none' : '';
+  $('#stop').style.display = on ? '' : 'none';
+}
+$('#stop').onclick = () => {
+  if (!playing && !recStarted) { showRunning(false); return; }
+  cancelAnimationFrame(raf); playing = false;
+  stopRec();
+  showRunning(false);
+  $('#status').textContent = '정지';
+};
+$('#reset').onclick = () => { stopRec(); reset(); };
+showRunning(false);
 build();
 </script>
 </body></html>

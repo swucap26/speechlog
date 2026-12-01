@@ -247,7 +247,7 @@ with tab1:
                     highlighted_script += f"<span style='color: black;'>{char}</span>"
 
             st.markdown(
-                f"<div style='background-color: #f9f9f9; padding: 15px; border-radius: 8px;'>{highlighted_script}</div>",
+                f"<div style='margin-top: -10px; margin-bottom: 12px; padding: 4px 0;'>{highlighted_script}</div>",
                 unsafe_allow_html=True
             )
         with st.container(key="card_volume"):
