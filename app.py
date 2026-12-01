@@ -289,6 +289,12 @@ with tab2:
         st.session_state["auth_user"] = None
 
     if st.session_state["auth_user"] is None:
+        st.info(
+            "🔒 **비밀번호(PIN)**\n\n"
+            "- **처음 할 때**: 위 칸에 연습 이름을 정해 쓰고, 아래 칸에 **숫자 4자리**를 정해 입력해 주세요.\n"
+            "- **다시 할 때**: 연습 이름과 처음 정한 번호를 같이 입력해주세요.\n"
+            "- 번호를 잊으면 다시 찾을 수 없으니 기억해 두세요."
+        )
         input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
         input_pin = st.text_input("PIN 번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
 
@@ -304,7 +310,7 @@ with tab2:
                     st.session_state["auth_user"] = input_name
                     st.rerun()
                 else:
-                    st.error("PIN 번호가 일치하지 않습니다.")
+                    st.error("PIN 번호가 일치하지 않습니다. 처음 만들 때 정한 숫자 4자리를 다시 입력해 주세요.")
     else:
         if st.button("로그아웃", key="history_logout_btn"):
             st.session_state["auth_user"] = None
