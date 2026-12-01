@@ -28,7 +28,6 @@ def warm_up():
     analysis.load_models()
     return True
 
-warm_up()
 
 # ==========================================
 # 레이아웃 및 스타일 구성 (U5-1 로고 및 타이틀)
@@ -48,7 +47,11 @@ style.apply_style()
 
 st.image("assets/speechlog_logo.png", width=110)
 st.title("스피치로그 (SpeechLog)")
-st.info("처음 접속 시 서버 준비로 10~20초 정도 소요될 수 있습니다. 잠시만 기다려 주세요.")
+loading_box = st.empty()
+with loading_box:
+    style.callout("처음 접속 시 서버 준비로 10~20초 정도 소요될 수 있습니다. 잠시만 기다려 주세요.")
+warm_up()
+loading_box.empty()
 
 # 탭 구성 (C8/U5-1 공통 알약 탭)
 tab1, tab2 = st.tabs(
@@ -154,7 +157,7 @@ with tab1:
             tmp_wav_path = tmp_file.name
 
         try:
-            with st.spinner("🔄 음성 및 발음 분석 중입니다..."):
+            with st.spinner("음성 및 발음 분석 중입니다..."):
                 result = analysis.analyze(tmp_wav_path, script_text)
 
             if "error" in result:
@@ -201,25 +204,44 @@ with tab1:
         col3.metric("쉬는 구간", f"{res.get('pause_count')}회")
         style.chips(score_chip(res.get("score")), speed_chip(res.get("syl_per_s")))
 
-        st.write(score_message(res.get("score")))
-        st.write(speed_message(res.get("syl_per_s")))
-        st.write(pause_message(res.get("pause_count"), res.get("pause_total_s")))
+        with st.container(key="card_messages"):
+            st.write(score_message(res.get("score")))
+            st.write(speed_message(res.get("syl_per_s")))
+            st.write(pause_message(res.get("pause_count"), res.get("pause_total_s")))
+
+        rec = res.get("recognized", {})
+        main_text = rec.get("kresnik", "") if isinstance(rec, dict) else ""
+        with st.container(key="card_check"):
+            st.subheader("📝 대본 발음점검", help="대본과 다르게 들린 글자를 빨간색으로 표시했어요. 이 부분을 다시 연습해 보세요.")
+            highlighted_script = ""
+            for char, is_bad in res.get('marked', []):
+                if is_bad:
+                    highlighted_script += f"<span style='color: red; font-weight: bold; text-decoration: underline;'>{char}</span>"
+                else:
+                    highlighted_script += f"<span style='color: black;'>{char}</span>"
+
+            st.markdown(
+                f"<div style='margin-top: -10px; margin-bottom: 4px; padding: 4px 0;'>{highlighted_script}</div>",
+                unsafe_allow_html=True
+            )
+            if main_text:
+                style.muted("이렇게 들렸어요 · " + main_text)
 
         ref_path = "data/reference.json" if os.path.exists("data/reference.json") else "reference.json"
         if os.path.exists(ref_path):
             try:
                 with open(ref_path, "r", encoding="utf-8") as ref_f:
                     ref = json.load(ref_f)
-                
-                st.subheader("평균과 비교")
+
                 my_score = res.get("score", 0)
                 mean_score = ref.get("score_mean", 0)
                 my_rate = res.get("syl_per_s", res.get("artic_rate", 0))
-                mean_rate = ref.get("rate_mean", ref.get("artic_rate_mean", 0))
 
-                style.chips((f"내 점수 {my_score}점 · 평균 {mean_score:.0f}점", ""),
-                            (f"내 속도 {my_rate:.1f} · 일반 5~7", ""))
-                st.caption("※ 팀 3명이 바르게 읽은 녹음 기준입니다. 목소리 크기는 마이크마다 달라 비교하지 않습니다.")
+                with st.container(key="card_compare"):
+                    st.subheader("평균과 비교")
+                    style.chips((f"내 점수 {my_score}점 · 평균 {mean_score:.0f}점", ""),
+                                (f"내 속도 {my_rate:.1f} · 일반 5~7", ""))
+                    style.muted("※ 팀 3명이 바르게 읽은 녹음 기준입니다. 목소리 크기는 마이크마다 달라 비교하지 않습니다.")
             except Exception:
                 pass
 
@@ -232,25 +254,6 @@ with tab1:
             else:
                 st.success(gap_msg)
 
-        rec = res.get("recognized", {})
-        main_text = rec.get("kresnik", "") if isinstance(rec, dict) else ""
-        if main_text:
-            st.markdown("**대본:** " + stext)
-            st.markdown("**이렇게 들렸어요:** " + main_text)
-            st.write("")
-        with st.container(key="card_check"):
-            st.subheader("📝 대본 발음점검", help="대본과 다르게 들린 글자를 빨간색으로 표시했어요. 이 부분을 다시 연습해 보세요.")
-            highlighted_script = ""
-            for char, is_bad in res.get('marked', []):
-                if is_bad:
-                    highlighted_script += f"<span style='color: red; font-weight: bold; text-decoration: underline;'>{char}</span>"
-                else:
-                    highlighted_script += f"<span style='color: black;'>{char}</span>"
-
-            st.markdown(
-                f"<div style='margin-top: -10px; margin-bottom: 12px; padding: 4px 0;'>{highlighted_script}</div>",
-                unsafe_allow_html=True
-            )
         with st.container(key="card_volume"):
             st.subheader("🔊 소리 크기 변화 그래프")
             try:
@@ -279,10 +282,10 @@ with tab2:
     if st.session_state["auth_user"] is None:
         with st.container(key="card_history_search"):
             st.subheader("내 기록 (회차별 스피치 분석)")
-            st.info(
-                "🔒 **내 기록을 지키는 비밀번호(PIN)예요**\n\n"
-                "- **처음이라면**: 연습 이름과 숫자 4자리를 정해 입력해 주세요. 그 번호로 내 기록이 만들어져요.\n"
-                "- **다시 오셨다면**: 같은 연습 이름과 번호를 입력하면 기록을 볼 수 있어요.\n"
+            style.callout(
+                "🔒 <b>내 기록을 지키는 비밀번호(PIN)예요</b><br>"
+                "• <b>처음이라면</b>: 연습 이름과 숫자 4자리를 정해 입력해 주세요. 그 번호로 내 기록이 만들어져요.<br>"
+                "• <b>다시 오셨다면</b>: 같은 연습 이름과 번호를 입력하면 기록을 볼 수 있어요.<br>"
                 "⚠️ 번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!"
             )
             input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
