@@ -48,6 +48,7 @@ style.apply_style()
 
 st.image("assets/speechlog_logo.png", width=110)
 st.title("스피치로그 (SpeechLog)")
+st.info("처음 접속 시 서버 준비로 10~20초 정도 소요될 수 있습니다. 잠시만 기다려 주세요.")
 
 # 탭 구성 (C8/U5-1 공통 알약 탭)
 tab1, tab2 = st.tabs(
@@ -272,15 +273,40 @@ with tab1:
 # TAB 2: 내 기록
 # ==========================================
 with tab2:
-    # 📦 카드 1: 스피치 조회 및 대본 선택
-    with st.container(key="card_history_search"):
-        st.subheader("내 기록 (회차별 스피치 분석)")
-        user_case_search = st.text_input("조회할 스피치 종류 입력", key="search_user_input")
+    if "auth_user" not in st.session_state:
+        st.session_state["auth_user"] = None
 
-    if not user_case_search.strip():
-        style.callout("💡 스피치 종류를 입력하시면 저장된 연습 기록을 불러옵니다.")
+    if st.session_state["auth_user"] is None:
+        with st.container(key="card_history_search"):
+            st.subheader("내 기록 (회차별 스피치 분석)")
+            st.info(
+                "🔒 **내 기록을 지키는 비밀번호(PIN)예요**\n\n"
+                "- **처음이라면**: 연습 이름과 숫자 4자리를 정해 입력해 주세요. 그 번호로 내 기록이 만들어져요.\n"
+                "- **다시 오셨다면**: 같은 연습 이름과 번호를 입력하면 기록을 볼 수 있어요.\n"
+                "⚠️ 번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!"
+            )
+            input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
+            input_pin = st.text_input("PIN 번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
+
+            if st.button("확인", key="history_login_btn"):
+                if not input_name:
+                    st.warning("스피치 종류(연습 이름)를 입력해 주세요.")
+                elif len(input_pin) != 4 or not input_pin.isdigit():
+                    st.warning("PIN 번호는 숫자 4자리로 입력해 주세요.")
+                else:
+                    with db._conn() as conn:
+                        is_valid = db.check_or_register(conn, input_name, input_pin)
+                    if is_valid:
+                        st.session_state["auth_user"] = input_name
+                        st.rerun()
+                    else:
+                        st.error("PIN 번호가 일치하지 않습니다.")
     else:
-        scripts_list = db.list_scripts(user_case_search)
+        if st.button("로그아웃", key="history_logout_btn"):
+            st.session_state["auth_user"] = None
+            st.rerun()
+        
+        scripts_list = db.list_scripts(st.session_state["auth_user"])
         
         if not scripts_list:
             st.warning("아직 연습 기록이 없어요")
