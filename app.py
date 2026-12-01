@@ -292,8 +292,11 @@ with tab2:
             st.subheader("내 기록 (회차별 스피치 분석)")
             input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
             input_pin = st.text_input("비밀번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
-            st.caption("처음 이용하시면 지금 입력한 번호가 내 비밀번호로 등록돼요. \n\n다음부터는 같은 스피치 종류와 비밀번호로 내 기록을 볼 수 있어요.")
-            st.caption("⚠️ 비밀번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!")
+            st.caption(
+                "처음 이용하시면 지금 입력한 번호가 내 비밀번호로 등록돼요.  \n"
+                "다음부터는 같은 스피치 종류와 비밀번호로 내 기록을 볼 수 있어요.  \n"
+                "⚠️ 비밀번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!"
+            )
 
             if st.button("확인", key="history_login_btn"):
                 if not input_name:
