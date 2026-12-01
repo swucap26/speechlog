@@ -290,13 +290,12 @@ with tab2:
     if st.session_state["auth_user"] is None:
         with st.container(key="card_history_search"):
             st.subheader("내 기록 (회차별 스피치 분석)")
+            input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
             style.callout(
-                "🔒 <b>내 기록을 지키는 비밀번호(PIN)예요</b><br>"
-                "• <b>처음이라면</b>: 연습 이름과 숫자 4자리를 정해 입력해 주세요. 그 번호로 내 기록이 만들어져요.<br>"
+                "• <b>처음이라면</b>: 위 연습 이름과 함께 숫자 4자리를 정해 아래 칸에 입력해 주세요. 그 번호가 내 기록의 비밀번호(PIN)가 돼요.<br>"
                 "• <b>다시 오셨다면</b>: 같은 연습 이름과 번호를 입력하면 기록을 볼 수 있어요.<br>"
                 "⚠️ 번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!"
             )
-            input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
             input_pin = st.text_input("PIN 번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
 
             if st.button("확인", key="history_login_btn"):
