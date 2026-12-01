@@ -2,6 +2,7 @@
 # 파일: style.py
 # 역할: 화면 전체의 색, 카드, 알약 탭, 칩, 버튼 모양을 한곳에서 정함
 
+import re
 import streamlit as st
 
 GRAD = "linear-gradient(135deg, #D963FF 0%, #9141FB 55%, #5A2CFF 100%)"
@@ -26,7 +27,7 @@ html, body, .stApp, .stApp p, .stApp label,
 
 .block-container {
     max-width: 640px;
-    padding-top: 2rem;
+    padding-top: 4.5rem;
 }
 
 h1 {
@@ -271,6 +272,27 @@ button[kind="primary"],
     color: #1E9E6A;
 }
 
+.pill {
+    display: inline-block;
+    font-size: 14px;
+    padding: 8px 16px;
+    margin: 4px 0 8px;
+    border-radius: 999px;
+    background: #F1EAFE;
+    color: #5A2CFF;
+    font-weight: 500;
+}
+
+.pill.ok {
+    background: #E3F6EE;
+    color: #1E9E6A;
+}
+
+.pill.warn {
+    background: #FDF1DC;
+    color: #C77A0A;
+}
+
 .muted {
     color: #7A7891;
     font-size: 13px;
@@ -316,5 +338,14 @@ def callout(text):
 def muted(text):
     st.markdown(
         f'<div class="muted">{text}</div>',
+        unsafe_allow_html=True
+    )
+
+
+def pill(text, kind=""):
+    """글자 길이에 맞는 알약 모양 안내 (kind: "", "ok", "warn")"""
+    html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    st.markdown(
+        f'<span class="pill {kind}">{html}</span>',
         unsafe_allow_html=True
     )
