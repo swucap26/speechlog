@@ -260,7 +260,7 @@ with tab1:
                 unsafe_allow_html=True
             )
             if main_text:
-                st.caption("이렇게 들렸어요\n\n" + main_text)
+                st.caption("이렇게 들렸어요  \n" + main_text)
 
         with st.container(key="card_volume"):
             st.subheader("🔊 소리 크기 변화 그래프")
