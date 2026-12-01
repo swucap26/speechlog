@@ -42,14 +42,22 @@ def volume_chart(db, pauses, frame_s=FRAME_S):
 
 
 def history_chart(df, x, y, y_title, band=None, title=None):
-    """회차별 꺾은선. band=(낮음, 높음)이면 적정 범위를 연한 띠로 보여 줘요 (예: 속도 5~7)."""
+    """회차별 꺾은선. band=(낮음, 높음)이면 적정 범위를 연한 띠로 보여 줌 (예: 속도 5~7)."""
     import altair as alt
+    if y == "score":
+        top, step = 100, 20
+    else:
+        top = max(10, int(float(df[y].max())) + 2)
+        top += top % 2
+        step = 2
+    y_scale = alt.Scale(domain=[0, top], nice=False)
+    y_axis = alt.Axis(values=list(range(0, top + 1, step)), title=None)
     base = alt.Chart(df).mark_line(point=True, color="#d6336c").encode(
-        x=alt.X(f"{x}:O", title="연습 회차 (몇 번째 연습인지)"),
-        y=alt.Y(f"{y}:Q", title=y_title),
+        x=alt.X(f"{x}:O", title="연습 회차", axis=alt.Axis(labelAngle=0)),
+        y=alt.Y(f"{y}:Q", title=None, scale=y_scale, axis=y_axis),
         tooltip=[x, y])
     if band:
         b = alt.Chart(pd.DataFrame({"lo": [band[0]], "hi": [band[1]]})).mark_rect(color="#69db7c", opacity=0.25).encode(
-            y="lo:Q", y2="hi:Q")
+            y=alt.Y("lo:Q", scale=y_scale), y2="hi:Q")
         base = b + base
     return base.properties(height=240, title=title or y_title)
