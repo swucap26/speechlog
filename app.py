@@ -323,7 +323,7 @@ with tab2:
                 else:
                     target_script_id = selected_script_item
 
-                rows = db.get_attempts(user_case_search, target_script_id)
+                rows = db.get_attempts(st.session_state["auth_user"], target_script_id)
             
             if not rows:
                 st.warning("아직 연습 기록이 없어요")
