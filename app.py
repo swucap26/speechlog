@@ -290,19 +290,16 @@ with tab2:
     if st.session_state["auth_user"] is None:
         with st.container(key="card_history_search"):
             st.subheader("내 기록 (회차별 스피치 분석)")
+            st.caption("처음이라면 연습 이름과 숫자 4자리 비밀번호를 정해 입력해 주세요.\n\n다음에는 같은 이름과 번호로 내 기록을 볼 수 있어요.")
             input_name = st.text_input("스피치 종류(연습 이름)", key="history_user_input").strip()
-            style.callout(
-                "• <b>처음이라면</b>: 위 연습 이름과 함께 숫자 4자리를 정해 아래 칸에 입력해 주세요. 그 번호가 내 기록의 비밀번호(PIN)가 돼요.<br>"
-                "• <b>다시 오셨다면</b>: 같은 연습 이름과 번호를 입력하면 기록을 볼 수 있어요.<br>"
-                "⚠️ 번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!"
-            )
-            input_pin = st.text_input("PIN 번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
+            input_pin = st.text_input("비밀번호 (숫자 4자리)", type="password", max_chars=4, key="history_pin_input")
+            st.caption("⚠️ 번호를 잊으면 찾을 수 없어요. 카드·주민번호 같은 중요한 번호는 쓰지 마세요!")
 
             if st.button("확인", key="history_login_btn"):
                 if not input_name:
                     st.warning("스피치 종류(연습 이름)를 입력해 주세요.")
                 elif len(input_pin) != 4 or not input_pin.isdigit():
-                    st.warning("PIN 번호는 숫자 4자리로 입력해 주세요.")
+                    st.warning("비밀번호는 숫자 4자리로 입력해 주세요.")
                 else:
                     with db._conn() as conn:
                         is_valid = db.check_or_register(conn, input_name, input_pin)
@@ -310,7 +307,7 @@ with tab2:
                         st.session_state["auth_user"] = input_name
                         st.rerun()
                     else:
-                        st.error("PIN 번호가 일치하지 않습니다.")
+                        st.error("비밀번호가 일치하지 않습니다.")
     else:
         if st.button("로그아웃", key="history_logout_btn"):
             st.session_state["auth_user"] = None
