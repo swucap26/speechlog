@@ -23,7 +23,7 @@ from messages import score_message, speed_message, pause_message, target_gap_mes
 db.init_db()
 
 # 모델 사전 워밍업
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def warm_up():
     analysis.load_models()
     return True
